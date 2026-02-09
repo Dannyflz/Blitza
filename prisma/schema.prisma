@@ -7,37 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  DRIVER
-  RIDER
-  BOTH
-}
-
-enum RideType {
-  PLANNED
-  SPONTANEOUS
-}
-
-enum RideStatus {
-  OPEN
-  IN_PROGRESS
-  DONE
-  CANCELED
-}
-
-enum IntentStatus {
-  SEARCHING
-  REQUESTED
-  MATCHED
-  CANCELED
-}
-
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
   name         String?
   passwordHash String
-  role         UserRole @default(BOTH)
+  role         String   @default("BOTH")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -47,11 +22,11 @@ model User {
 }
 
 model Ride {
-  id          String     @id @default(cuid())
-  type        RideType
-  status      RideStatus @default(OPEN)
+  id          String   @id @default(cuid())
+  type        String   @default("PLANNED")
+  status      String   @default("OPEN")
   driverId    String
-  driver      User       @relation(fields: [driverId], references: [id])
+  driver      User     @relation(fields: [driverId], references: [id])
 
   title       String?
   note        String?
@@ -62,23 +37,22 @@ model Ride {
   endLng      Float
 
   departAt    DateTime
-  // For PoC: optional recurring pattern string, e.g. "WEEKLY:MO,TU,WE,TH,FR".
   recurrence  String?
 
-  seats       Int        @default(3)
-  pricePerKm  Float      @default(0.30)
+  seats       Int      @default(3)
+  pricePerKm  Float    @default(0.30)
 
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   matches     Match[]
 }
 
 model RideIntent {
-  id          String       @id @default(cuid())
-  status      IntentStatus @default(SEARCHING)
+  id          String   @id @default(cuid())
+  status      String   @default("SEARCHING")
   riderId     String
-  rider       User         @relation(fields: [riderId], references: [id])
+  rider       User     @relation(fields: [riderId], references: [id])
 
   startLat    Float
   startLng    Float
@@ -89,31 +63,26 @@ model RideIntent {
   latestAt    DateTime
   message     String?
 
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   matches     Match[]
 }
 
 model Match {
-  id           String   @id @default(cuid())
-  rideId       String
-  ride         Ride     @relation(fields: [rideId], references: [id])
-  intentId     String
-  intent       RideIntent @relation(fields: [intentId], references: [id])
+  id          String     @id @default(cuid())
+  rideId      String
+  ride        Ride       @relation(fields: [rideId], references: [id])
+  intentId    String
+  intent      RideIntent @relation(fields: [intentId], references: [id])
 
-  // A simple score: higher = better
-  score        Float
-  // estimated shared distance in km (PoC approximation)
-  sharedKm     Float
-  // estimated total price for shared segment
-  sharedCost   Float
-  // rider share factor (e.g. 2/3 when 1 rider + 1 driver)
-  riderShare   Float
-  // platform fee ratio
-  platformFee  Float
+  score       Float
+  sharedKm    Float
+  sharedCost  Float
+  riderShare  Float
+  platformFee Float
 
-  createdAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
 
   @@unique([rideId, intentId])
 }
@@ -129,5 +98,4 @@ model LocationPing {
   speedMps  Float?
 
   createdAt DateTime @default(now())
-  // For PoC we keep pings short-lived; pruning is done via a cron in prod.
 }
